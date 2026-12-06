@@ -2,7 +2,9 @@ package com.example.timesheet
 
 import com.example.timesheet.data.SiteTimeEntry
 import com.example.timesheet.ui.addDays
+import com.example.timesheet.ui.buildCsv
 import com.example.timesheet.ui.buildWeekText
+import com.example.timesheet.ui.cleanDecimalInput
 import com.example.timesheet.ui.formatHours
 import com.example.timesheet.ui.localNoon
 import com.example.timesheet.ui.weekStartOf
@@ -90,5 +92,39 @@ class SummaryTextTest {
         val monday = localNoon(addDays(start, 1))
         val text = buildWeekText(start, listOf(entry(monday, 4.0, "Site A"), entry(monday, 4.0, "Site B")))
         assertEquals("Mon  8  Site A / Site B", text.lines()[1])
+    }
+
+    @Test
+    fun cleanDecimalInput_keepsOneDotAndTwoDecimals() {
+        assertEquals("8", cleanDecimalInput("8"))
+        assertEquals("8.5", cleanDecimalInput("8.5"))
+        assertEquals("8.25", cleanDecimalInput("8.257"))
+        assertEquals("8.51", cleanDecimalInput("8.5.1")) // the second dot is dropped
+        assertEquals("10", cleanDecimalInput("1a0 "))
+    }
+
+    @Test
+    fun cleanDecimalInput_treatsCommaAsDecimalPoint() {
+        assertEquals("9.5", cleanDecimalInput("9,5"))
+        assertEquals("9.5", cleanDecimalInput("9,5,"))
+    }
+
+    @Test
+    fun csv_hasHeaderAndOneLinePerDayOldestFirst() {
+        val start = weekStartOf(date(2025, 9, 17))
+        val mon = localNoon(addDays(start, 1))
+        val tue = localNoon(addDays(start, 2))
+        val csv = buildCsv(
+            listOf(
+                entry(tue, 9.5, "Main St, Unit 4", travel = true, parking = 10.0),
+                entry(mon, 8.0, "Shop")
+            )
+        ).trimEnd().lines()
+
+        assertEquals("Date,Day,Hours,Jobsite,Travel,Parking", csv[0])
+        assertEquals("2025-09-15,Mon,8,Shop,,", csv[1])
+        // Commas inside a site name get quoted so the columns don't shift.
+        assertEquals("2025-09-16,Tue,9.5,\"Main St, Unit 4\",Yes,10", csv[2])
+        assertEquals(3, csv.size)
     }
 }

@@ -18,6 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
 import com.example.timesheet.reminders.ReminderReceiver
 import com.example.timesheet.reminders.ReminderScheduler
 import com.example.timesheet.reminders.ReminderSettings
@@ -89,8 +96,38 @@ fun SettingsScreen(viewModel: TimesheetViewModel, modifier: Modifier = Modifier)
         }
     }
 
-    // Re-check when returning from the system notification settings.
+    // Re-check when returning from the system notification settings (and after any change here).
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { notificationsOk = ReminderReceiver.canNotify(context) }
     LaunchedEffect(settings) { notificationsOk = ReminderReceiver.canNotify(context) }
+
+    // "Export all hours": you pick where the file goes (Downloads, Google Drive...), no permissions needed.
+    val scope = rememberCoroutineScope()
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val ok = try {
+                val csv = viewModel.exportCsv()
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri)?.use { it.write(csv.toByteArray()) } != null
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                false
+            }
+            Toast.makeText(
+                context,
+                if (ok) "Hours exported." else "Couldn't save the file. Try another spot.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+    val versionName = remember {
+        try {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        } catch (e: Exception) {
+            null
+        }
+    }
 
     Scaffold(
         modifier = modifier,
@@ -248,6 +285,40 @@ fun SettingsScreen(viewModel: TimesheetViewModel, modifier: Modifier = Modifier)
                     "Reminders are set on your phone and never leave it.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                Text("Your hours", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+
+                Card {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Export all hours", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Saves every day you've logged as a spreadsheet file (CSV) that opens in Excel or Google Sheets. " +
+                                "Handy for taxes, checking a paycheque, or keeping a copy off your phone.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                val stamp = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                                exportLauncher.launch("TradeHours-$stamp.csv")
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                        ) { Text("EXPORT", fontWeight = FontWeight.Bold) }
+                    }
+                }
+
+                Text(
+                    buildString {
+                        append("TradeHours")
+                        if (!versionName.isNullOrBlank()) append(" ").append(versionName)
+                        append("  ·  Everything stays on this phone.")
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 8.dp)
                 )
             }
         }

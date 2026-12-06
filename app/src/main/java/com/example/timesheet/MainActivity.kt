@@ -5,8 +5,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.History
@@ -16,10 +14,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
@@ -81,51 +80,43 @@ class MainActivity : ComponentActivity() {
                     factory = TimesheetViewModelFactory(dao)
                 )
 
+                // Keep "today" fresh when the app comes back from the background (e.g. the next morning).
+                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshToday() }
+
+                // Hours is home. Other tabs sit on top of it, so the back button returns to Hours
+                // instead of closing the app.
                 val backStack = rememberNavBackStack(WeeklyHoursRoute)
                 val currentKey = backStack.last()
-                val isTopLevel = true
+
+                fun selectTab(route: NavKey) {
+                    if (backStack.lastOrNull() == route) return
+                    backStack.clear()
+                    backStack.add(WeeklyHoursRoute)
+                    if (route != WeeklyHoursRoute) backStack.add(route)
+                }
 
                 val adaptiveInfo = currentWindowAdaptiveInfo()
-                val navSuiteType = if (isTopLevel) {
-                    NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo)
-                } else {
-                    NavigationSuiteType.None
-                }
+                val navSuiteType = NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(adaptiveInfo)
 
                 NavigationSuiteScaffold(
                     layoutType = navSuiteType,
                     navigationSuiteItems = {
                         item(
                             selected = currentKey is WeeklyHoursRoute,
-                            onClick = {
-                                if (currentKey !is WeeklyHoursRoute) {
-                                    backStack.clear()
-                                    backStack.add(WeeklyHoursRoute)
-                                }
-                            },
-                            icon = { Icon(Icons.Default.DateRange, contentDescription = "Hours") },
+                            onClick = { selectTab(WeeklyHoursRoute) },
+                            icon = { Icon(Icons.Default.DateRange, contentDescription = null) },
                             label = { Text("Hours") }
                         )
                         item(
                             selected = currentKey is HistoryRoute,
-                            onClick = {
-                                if (currentKey !is HistoryRoute) {
-                                    backStack.clear()
-                                    backStack.add(HistoryRoute)
-                                }
-                            },
-                            icon = { Icon(Icons.Default.History, contentDescription = "History") },
+                            onClick = { selectTab(HistoryRoute) },
+                            icon = { Icon(Icons.Default.History, contentDescription = null) },
                             label = { Text("History") }
                         )
                         item(
                             selected = currentKey is SettingsRoute,
-                            onClick = {
-                                if (currentKey !is SettingsRoute) {
-                                    backStack.clear()
-                                    backStack.add(SettingsRoute)
-                                }
-                            },
-                            icon = { Icon(Icons.Default.Settings, contentDescription = "Settings") },
+                            onClick = { selectTab(SettingsRoute) },
+                            icon = { Icon(Icons.Default.Settings, contentDescription = null) },
                             label = { Text("Settings") }
                         )
                     }
@@ -143,8 +134,7 @@ class MainActivity : ComponentActivity() {
                                         viewModel = viewModel,
                                         onOpenWeek = { start ->
                                             viewModel.goToWeek(start)
-                                            backStack.clear()
-                                            backStack.add(WeeklyHoursRoute)
+                                            selectTab(WeeklyHoursRoute)
                                         }
                                     )
                                 }
