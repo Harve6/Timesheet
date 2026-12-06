@@ -5,7 +5,9 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 
-@Database(entities = [SiteTimeEntry::class, SavedLocation::class], version = 1, exportSchema = false)
+// Schema is exported to app/schemas so a future version can migrate your saved hours
+// instead of losing them. Never bump the version without adding a Migration.
+@Database(entities = [SiteTimeEntry::class, SavedLocation::class], version = 1, exportSchema = true)
 abstract class TimesheetDatabase : RoomDatabase() {
     abstract fun timesheetDao(): TimesheetDao
 

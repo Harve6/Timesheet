@@ -3,11 +3,11 @@ package com.example.timesheet.ui
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.timesheet.data.SavedLocation
 import com.example.timesheet.data.SiteTimeEntry
 import com.example.timesheet.data.TimesheetDao
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -29,7 +29,8 @@ data class WeekSummary(
 
 data class PeriodTotal(
     val label: String,
-    val totalHours: Double
+    val totalHours: Double,
+    val days: Int = 0
 )
 
 /** What the grid shows for one day. */
@@ -83,8 +84,17 @@ class TimesheetViewModel(
     val allEntries: StateFlow<List<SiteTimeEntry>> = dao.getAllEntries()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val savedLocations: StateFlow<List<SavedLocation>> = dao.getAllSavedLocations()
+    /** Jobsites from your actual logged days, most recent first, for the site suggestions. */
+    val recentSites: StateFlow<List<String>> = dao.getRecentSiteNames()
+        .map { names -> names.map { it.trim() }.distinctBy { it.lowercase() } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /**
+     * Noon of the current day. Refreshed whenever the app comes back to the front, so "today",
+     * "this week" and the totals stay right when the app is left open overnight.
+     */
+    private val _today = MutableStateFlow(localNoon(System.currentTimeMillis()))
+    val today: StateFlow<Long> = _today
 
     private val _weekStart = MutableStateFlow(weekStartOf(System.currentTimeMillis()))
     val weekStart: StateFlow<Long> = _weekStart
@@ -99,6 +109,17 @@ class TimesheetViewModel(
 
     fun goToThisWeek() = goToWeek(System.currentTimeMillis())
 
+    /** Call when the app resumes. If the day rolled over, move along with it. */
+    fun refreshToday() {
+        val now = localNoon(System.currentTimeMillis())
+        if (now == _today.value) return
+        // Only follow into the new week if you were looking at the current week; never yank
+        // you away from a past week you're fixing.
+        val wasOnCurrentWeek = _weekStart.value == weekStartOf(_today.value)
+        _today.value = now
+        if (wasOnCurrentWeek) goToThisWeek()
+    }
+
     /** Bumped when the week-start setting changes so week-based totals recompute. */
     private val startDay = MutableStateFlow(WeekSettings.startDay)
 
@@ -108,21 +129,21 @@ class TimesheetViewModel(
         goToThisWeek()
     }
 
-    val totalHoursThisWeek: StateFlow<Double> = combine(allEntries, startDay) { entries, day ->
-        val start = weekStartOf(System.currentTimeMillis(), day)
+    val totalHoursThisWeek: StateFlow<Double> = combine(allEntries, startDay, _today) { entries, day, today ->
+        val start = weekStartOf(today, day)
         entries.filter { weekStartOf(it.date, day) == start }.sumOf { it.hoursWorked }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
 
-    val totalHoursThisMonth: StateFlow<Double> = allEntries.map { entries ->
-        val now = Calendar.getInstance()
+    val totalHoursThisMonth: StateFlow<Double> = combine(allEntries, _today) { entries, today ->
+        val now = Calendar.getInstance().apply { timeInMillis = today }
         entries.filter { entry ->
             val c = Calendar.getInstance().apply { timeInMillis = entry.date }
             c.get(Calendar.MONTH) == now.get(Calendar.MONTH) && c.get(Calendar.YEAR) == now.get(Calendar.YEAR)
         }.sumOf { it.hoursWorked }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
 
-    val totalHoursThisYear: StateFlow<Double> = allEntries.map { entries ->
-        val year = Calendar.getInstance().get(Calendar.YEAR)
+    val totalHoursThisYear: StateFlow<Double> = combine(allEntries, _today) { entries, today ->
+        val year = Calendar.getInstance().apply { timeInMillis = today }.get(Calendar.YEAR)
         entries.filter { Calendar.getInstance().apply { timeInMillis = it.date }.get(Calendar.YEAR) == year }
             .sumOf { it.hoursWorked }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
@@ -144,14 +165,14 @@ class TimesheetViewModel(
         entries.groupBy { e ->
             Calendar.getInstance().apply { timeInMillis = e.date }.let { it.get(Calendar.YEAR) * 12 + it.get(Calendar.MONTH) }
         }.toSortedMap(compareByDescending { it }).values.map { list ->
-            PeriodTotal(fmt.format(Date(list.first().date)), list.sumOf { it.hoursWorked })
+            PeriodTotal(fmt.format(Date(list.first().date)), list.sumOf { it.hoursWorked }, list.workedDays())
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val yearTotals: StateFlow<List<PeriodTotal>> = allEntries.map { entries ->
         entries.groupBy { Calendar.getInstance().apply { timeInMillis = it.date }.get(Calendar.YEAR) }
             .toSortedMap(compareByDescending { it })
-            .map { (year, list) -> PeriodTotal(year.toString(), list.sumOf { it.hoursWorked }) }
+            .map { (year, list) -> PeriodTotal(year.toString(), list.sumOf { it.hoursWorked }, list.workedDays()) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     /**
@@ -176,25 +197,18 @@ class TimesheetViewModel(
             try {
                 val (start, end) = dayRange(day)
                 val existing = dao.getEntriesOnce(start, end).firstOrNull()
-                dao.deleteInRange(start, end)
                 val blank = data.hours <= 0 && data.site.isBlank() && !data.travel && data.parking <= 0
-                if (blank) return@launch
-
-                dao.insertEntry(
-                    SiteTimeEntry(
-                        date = localNoon(day),
-                        siteName = data.site.trim(),
-                        siteAddress = existing?.siteAddress ?: "",
-                        jobNumber = existing?.jobNumber ?: "",
-                        hoursWorked = data.hours,
-                        workSummary = existing?.workSummary ?: "",
-                        travelReimbursed = data.travel,
-                        parkingAmount = data.parking
-                    )
+                val entry = if (blank) null else SiteTimeEntry(
+                    date = localNoon(day),
+                    siteName = data.site.trim(),
+                    siteAddress = existing?.siteAddress ?: "",
+                    jobNumber = existing?.jobNumber ?: "",
+                    hoursWorked = data.hours,
+                    workSummary = existing?.workSummary ?: "",
+                    travelReimbursed = data.travel,
+                    parkingAmount = data.parking
                 )
-                if (data.site.isNotBlank()) {
-                    dao.insertSavedLocation(SavedLocation(siteName = data.site.trim(), siteAddress = existing?.siteAddress ?: ""))
-                }
+                dao.replaceDay(start, end, entry)
             } catch (e: Exception) {
                 e.printStackTrace()
             }
@@ -206,4 +220,11 @@ class TimesheetViewModel(
             dao.deleteInRange(weekStart, addDays(weekStart, 7) - 1)
         }
     }
+
+    /** Every saved day as CSV, for the export in Settings. Waits for pending saves first. */
+    suspend fun exportCsv(): String = withContext(writer) { buildCsv(dao.getAllEntriesOnce()) }
 }
+
+/** Number of distinct days in [this] with hours on them. */
+private fun List<SiteTimeEntry>.workedDays(): Int =
+    filter { it.hoursWorked > 0 }.map { localNoon(it.date) }.distinct().size

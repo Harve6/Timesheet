@@ -1,5 +1,6 @@
 package com.example.timesheet.ui.history
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -12,8 +13,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.timesheet.ui.PeriodTotal
 import com.example.timesheet.ui.TimesheetViewModel
@@ -21,6 +23,10 @@ import com.example.timesheet.ui.WeekSummary
 import com.example.timesheet.ui.buildWeekText
 import com.example.timesheet.ui.copyToClipboard
 import com.example.timesheet.ui.formatHours
+import com.example.timesheet.ui.localNoon
+import com.example.timesheet.ui.shareText
+import com.example.timesheet.ui.weekStartOf
+import kotlinx.coroutines.launch
 import com.example.timesheet.ui.theme.bar
 import com.example.timesheet.ui.theme.onBar
 
@@ -39,11 +45,30 @@ fun HistoryScreen(
     val pastWeeks by viewModel.pastWeeksSummary.collectAsStateWithLifecycle()
     val months by viewModel.monthTotals.collectAsStateWithLifecycle()
     val years by viewModel.yearTotals.collectAsStateWithLifecycle()
+    val today by viewModel.today.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbar = remember { SnackbarHostState() }
+    val currentWeekStart = weekStartOf(today)
+
+    fun copyWeek(week: WeekSummary) {
+        val text = buildWeekText(week.startDate, week.entries)
+        copyToClipboard(context, text, toast = false)
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(
+                message = "${week.weekRangeText} copied",
+                actionLabel = "SEND",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) shareText(context, text)
+        }
+    }
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text("History", fontWeight = FontWeight.Black) },
@@ -98,8 +123,9 @@ fun HistoryScreen(
                         items(pastWeeks, key = { it.startDate }) { week ->
                             WeekSummaryItem(
                                 week = week,
+                                isThisWeek = week.startDate == currentWeekStart,
                                 onOpen = { onOpenWeek(week.startDate) },
-                                onCopy = { copyToClipboard(context, buildWeekText(week.startDate, week.entries)) }
+                                onCopy = { copyWeek(week) }
                             )
                         }
                     }
@@ -126,9 +152,10 @@ private fun EmptyHistory() {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "Nothing here yet",
+            text = "Nothing here yet. Hours you log show up here.",
             style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -165,31 +192,51 @@ fun StatsCard(
 @Composable
 fun WeekSummaryItem(
     week: WeekSummary,
+    isThisWeek: Boolean,
     onOpen: () -> Unit,
     onCopy: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val days = week.entries.filter { it.hoursWorked > 0 }.map { localNoon(it.date) }.distinct().size
+    val sites = week.entries.map { it.siteName.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
     Card(
         onClick = onOpen,
         modifier = modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        border = if (isThisWeek) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
+                .padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(week.weekRangeText, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                 Text(
-                    "${formatHours(week.totalHours)} h",
+                    if (isThisWeek) "${week.weekRangeText}  ·  This week" else week.weekRangeText,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                Text(
+                    buildString {
+                        append(formatHours(week.totalHours)).append(" h")
+                        if (days > 0) append("  ·  ").append(if (days == 1) "1 day" else "$days days")
+                    },
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
+                if (sites.isNotEmpty()) {
+                    Text(
+                        sites.joinToString(", "),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
-            IconButton(onClick = onCopy) {
+            IconButton(onClick = onCopy, modifier = Modifier.size(56.dp)) {
                 Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy this week")
             }
         }
@@ -206,7 +253,16 @@ private fun PeriodRow(period: PeriodTotal) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(period.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(period.label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                if (period.days > 0) {
+                    Text(
+                        if (period.days == 1) "1 day worked" else "${period.days} days worked",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             Text(
                 "${formatHours(period.totalHours)} h",
                 style = MaterialTheme.typography.titleMedium,

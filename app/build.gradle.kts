@@ -17,8 +17,8 @@ android {
         applicationId = "com.harve6.timesheet"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -61,6 +61,11 @@ android {
     buildFeatures {
         compose = true
     }
+}
+
+ksp {
+    // Keeps a copy of the database layout in app/schemas for writing migrations later.
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
