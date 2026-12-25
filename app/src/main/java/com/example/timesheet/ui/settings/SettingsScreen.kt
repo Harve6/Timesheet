@@ -23,12 +23,15 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import com.example.timesheet.reminders.ReminderReceiver
 import com.example.timesheet.reminders.ReminderScheduler
 import com.example.timesheet.reminders.ReminderSettings
 import com.example.timesheet.reminders.ReminderStore
+import com.example.timesheet.ui.ImportResult
 import com.example.timesheet.ui.TimesheetViewModel
 import com.example.timesheet.ui.WeekSettings
 import com.example.timesheet.ui.theme.AppearanceSettings
@@ -41,6 +44,31 @@ import java.util.Calendar
 import java.util.Locale
 
 private enum class Which { DAILY, WEEKLY }
+
+/** Decades of hours fit in far less; this just stops a huge wrong file from being loaded. */
+private const val MAX_IMPORT_BYTES = 5_000_000
+
+/** The stream as text, or null if it's bigger than [limit] bytes. */
+private fun readTextUpTo(input: InputStream, limit: Int): String? {
+    val out = ByteArrayOutputStream()
+    val buffer = ByteArray(8192)
+    while (true) {
+        val n = input.read(buffer)
+        if (n < 0) return out.toString("UTF-8")
+        if (out.size() + n > limit) return null
+        out.write(buffer, 0, n)
+    }
+}
+
+private fun importMessage(result: ImportResult?): String {
+    if (result == null) return "That's not a TradeHours export file. Nothing was changed."
+    fun days(n: Int) = if (n == 1) "1 day" else "$n days"
+    return buildString {
+        append("Added ").append(days(result.daysAdded)).append('.')
+        if (result.daysKept > 0) append(" Left ").append(days(result.daysKept)).append(" you already had.")
+        if (result.badRows > 0) append(" Couldn't read ").append(result.badRows).append(if (result.badRows == 1) " line." else " lines.")
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,6 +147,23 @@ fun SettingsScreen(viewModel: TimesheetViewModel, modifier: Modifier = Modifier)
                 if (ok) "Hours exported." else "Couldn't save the file. Try another spot.",
                 Toast.LENGTH_LONG
             ).show()
+        }
+    }
+
+    // "Import hours": reads a file made by Export, e.g. after moving to a new phone.
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val message = try {
+                val text = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { readTextUpTo(it, MAX_IMPORT_BYTES) }
+                }
+                importMessage(text?.let { viewModel.importCsv(it) })
+            } catch (e: Exception) {
+                e.printStackTrace()
+                "Couldn't read that file. Nothing was changed."
+            }
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         }
     }
     val versionName = remember {
@@ -307,6 +352,23 @@ fun SettingsScreen(viewModel: TimesheetViewModel, modifier: Modifier = Modifier)
                                 .fillMaxWidth()
                                 .heightIn(min = 56.dp)
                         ) { Text("EXPORT", fontWeight = FontWeight.Bold) }
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                        Text("Import hours", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            "Got a new phone? Pick a file you exported to bring your hours back. " +
+                                "Days you've already filled in are never changed.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        OutlinedButton(
+                            // Any type: phones label CSV files in many different ways.
+                            onClick = { importLauncher.launch(arrayOf("*/*")) },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 56.dp)
+                        ) { Text("IMPORT", fontWeight = FontWeight.Bold) }
                     }
                 }
 

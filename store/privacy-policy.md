@@ -1,12 +1,12 @@
 # TradeHours Privacy Policy
 
-*Last updated: September 20, 2026*
+*Last updated: December 25, 2026*
 
-TradeHours ("the app") is a personal hours-tracking app published by Harve6.
+TradeHours ("the app") is a personal hours-tracking app published by Slingblade.
 
 **What we collect:** nothing. The app does not collect, transmit, sell or share any personal information.
 
-**Where your data lives:** the hours, jobsite names, and travel/parking notes you enter are stored only on your device, in the app's private storage. They never leave your phone unless you choose to copy them and paste them somewhere yourself.
+**Where your data lives:** the hours, jobsite names, and travel/parking notes you enter are stored only on your device, in the app's private storage. They never leave your phone unless you choose to copy, send or export them yourself. If you import a file, the app reads only the file you pick, and what it reads stays on your device.
 
 **Permissions:** the app has no internet access. It asks for two optional-feature permissions only: notifications (so the reminders you turn on can appear) and "run at startup" (so your reminders keep working after you restart your phone). Reminders are off until you turn them on in Settings, and their times are stored only on your device.
 
@@ -20,4 +20,4 @@ TradeHours ("the app") is a personal hours-tracking app published by Harve6.
 
 **Changes:** if this policy changes it will be updated on this page.
 
-**Contact:** harve6@gmail.com
+**Contact:** slingblade.dev@gmail.com

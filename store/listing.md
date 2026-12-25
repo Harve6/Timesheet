@@ -25,6 +25,7 @@ WHAT YOU GET
 - Go back and fix any past week
 - History with week, month and year totals
 - Copy any past week again with one tap
+- Export all your hours to a spreadsheet file, and import them again on a new phone
 - Works 100% offline. No account, no sign-in, no ads
 
 YOUR DATA STAYS ON YOUR PHONE
