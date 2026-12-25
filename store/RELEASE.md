@@ -2,14 +2,13 @@
 
 Everything in the code is ready. These are the steps only you can do.
 
-## 0. Decide the price first
-A **free** app can never be changed to **paid** later. Paid can go to free, but not back. If you want $0.99, publish it as paid from day one.
+## 0. Price and countries
+Decided: **free, Canada and United States only**. A free app can never be changed to paid later.
 
-**Selling the app makes your address public.** Google Play shows the full address of any developer who makes money on the store. A free app on a personal account shows your legal name, country and developer email instead. An organization account shows the legal address, phone number and D-U-N-S number either way.
+Why: Google Play shows the full address of developers who make money on the store or declare themselves a trader. Google says developers who don't distribute in the EEA or UK can declare non-trader.
 
 ## 1. Accounts (one time)
 1. Create a Google Play Developer account at play.google.com/console (one-time fee, about $25, needs ID verification).
-2. Set up a **merchant profile** in the Console. Required to sell paid apps; it is where payouts and tax info go.
 
 ## 2. Testing rule for new accounts
 New personal developer accounts must run a **closed test with at least 12 testers for 14 days in a row** before they can apply for production access. Start this early: invite 12+ friends/coworkers by email in the Console and have them install. Check the Console for the current requirement, since Google changes it.
@@ -35,7 +34,7 @@ Upload `app/build/outputs/bundle/release/app-release.aab`. Each upload needs a h
 Test the release build first: in Android Studio pick the **release** build variant and run it on the emulator. Enter hours, copy, restart the app, and check that the data is still there (release builds are shrunk with R8).
 
 ## 5. Play Console listing
-- Create app > Paid > price $0.99
+- Create app > Free. Countries: Canada and United States only
 - Text: copy from `listing.md`
 - Icon: `icon-512.png`; feature graphic: `feature-graphic-1024x500.png`
 - Screenshots: take from the emulator

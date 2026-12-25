@@ -31,11 +31,11 @@ WHAT YOU GET
 YOUR DATA STAYS ON YOUR PHONE
 TradeHours does not collect, upload or share anything. It does not even ask for internet access.
 
-One-time purchase. No subscriptions, no in-app purchases, no ads. Ever.
+Free. No subscriptions, no in-app purchases, no ads.
 
 **Category:** Productivity (or Business)
 **Tags:** time tracking, timesheet, hours log
-**Price:** $0.99 (paid app - see RELEASE.md before choosing)
+**Price:** Free, Canada and United States only
 
 ## Graphics in this folder
 - `icon-512.png` - app icon (512 x 512)
