@@ -41,17 +41,20 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Test builds install as a separate "TradeHours Dev" app, so pressing Run can never
+            // replace the real one or touch its hours.
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+        }
         release {
             optimization {
                 enable = true
             }
-            // Without keystore.properties, sign with the debug key so the release build can
-            // still be installed and tested locally (Google Play rejects debug-signed uploads).
-            signingConfig = if (keystoreProps.isNotEmpty()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            // No key, no signature: never fall back to the debug key. Android refuses to update an
+            // app signed with a different key, so a wrongly signed copy means uninstalling (and
+            // losing the hours in it).
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     compileOptions {

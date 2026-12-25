@@ -44,13 +44,13 @@ Test the release build first: in Android Studio pick the **release** build varia
 - **Target audience:** 18+ (not for children).
 - **Ads:** no.
 
-## Moving your own phone to the Play version
-Version 1.2 has a new app ID (`com.slingblade.tradehours`), so it installs next to the old copy instead of replacing it.
-1. Run 1.2 on the phone from Android Studio, or install it from Play.
-2. The old 1.1 app: Settings > EXPORT. The new app: Settings > IMPORT, and pick that file.
-3. Check the year total matches, and set your reminders again. Only then uninstall the old app.
-
-A copy installed from Android Studio can't be updated by the Play version (different signing key), so export before switching between them too.
+## Updates must never lose hours
+Android updates an app in place, keeping its data, only when the app ID and the signing key both match. So:
+- **App ID** stays `com.slingblade.tradehours`, forever.
+- **One key everywhere.** The copy on your phone is a release build signed with your own key. When creating the app in Play Console, before the first release goes out, choose **Change the app signing key** and provide that same key instead of letting Google make one (Protected with Play > Play Store distribution > Play app signing). Then the Play version updates your phone's copy in place. Skip this and the Play version can't install over it.
+- **Back up the key file and its password.** Losing them means a new app and another export/import.
+- **Debug builds are a separate app** (TradeHours Dev), so Run in Android Studio never touches real hours. To update the real app from Android Studio, pick the `release` build variant.
+- **Database changes** need a Room `Migration`. Never add `fallbackToDestructiveMigration`: it wipes hours.
 
 ## 6. Before each update
 Bump `versionCode` (+1) and `versionName`, run `./gradlew testDebugUnitTest bundleRelease`, upload.
