@@ -5,6 +5,8 @@ Everything in the code is ready. These are the steps only you can do.
 ## 0. Decide the price first
 A **free** app can never be changed to **paid** later. Paid can go to free, but not back. If you want $0.99, publish it as paid from day one.
 
+**Selling the app makes your address public.** Google Play shows the full address of any developer who makes money on the store. A free app on a personal account shows your legal name, country and developer email instead. An organization account shows the legal address, phone number and D-U-N-S number either way.
+
 ## 1. Accounts (one time)
 1. Create a Google Play Developer account at play.google.com/console (one-time fee, about $25, needs ID verification).
 2. Set up a **merchant profile** in the Console. Required to sell paid apps; it is where payouts and tax info go.
@@ -42,6 +44,14 @@ Test the release build first: in Android Studio pick the **release** build varia
 - **Content rating** questionnaire: no violence, etc. Everyone.
 - **Target audience:** 18+ (not for children).
 - **Ads:** no.
+
+## Moving your own phone to the Play version
+Version 1.2 has a new app ID (`com.slingblade.tradehours`), so it installs next to the old copy instead of replacing it.
+1. Run 1.2 on the phone from Android Studio, or install it from Play.
+2. The old 1.1 app: Settings > EXPORT. The new app: Settings > IMPORT, and pick that file.
+3. Check the year total matches, and set your reminders again. Only then uninstall the old app.
+
+A copy installed from Android Studio can't be updated by the Play version (different signing key), so export before switching between them too.
 
 ## 6. Before each update
 Bump `versionCode` (+1) and `versionName`, run `./gradlew testDebugUnitTest bundleRelease`, upload.

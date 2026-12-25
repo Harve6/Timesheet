@@ -16,13 +16,13 @@ Everything here is true for the app as built. Change a line only if the app chan
 - Feature graphic: `feature-graphic-1024x500.png`
 - Phone screenshots: everything in `screenshots/`, in the order listed in `listing.md`
 - Category: **Productivity**
-- Contact email (public): choose one you are happy to show
-- Privacy policy URL: the GitHub Pages link once it exists
+- Contact email (public): slingblade.dev@gmail.com
+- Privacy policy URL: https://harve6.github.io/Timesheet/privacy.html
 
 ## App content
 | Form | Answer |
 |---|---|
-| Privacy policy | The public URL of `privacy-policy.md` |
+| Privacy policy | https://harve6.github.io/Timesheet/privacy.html |
 | App access | All functionality is available without login or special access |
 | Ads | **No**, the app does not contain ads |
 | Content rating | Category **Utility / Productivity**. Answer **No** to everything (violence, sexual content, language, controlled substances, gambling, user-generated content, sharing location or personal info). Expected rating: Everyone |

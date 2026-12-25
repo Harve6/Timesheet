@@ -37,6 +37,7 @@ Sat
 * **Clear week:** wipes the week you're looking at (it asks first, and you can **UNDO** right after).
 * **Typo catcher:** more than 24 hours in a day turns red, so 85 instead of 8.5 doesn't slip into your week.
 * **Export all hours:** Settings saves every day you've logged as a CSV for Excel or Google Sheets. Good for taxes, checking a paycheque, or a backup off your phone.
+* **Import:** bring an exported file back in on a new phone. Days you've already filled in are never changed.
 * **100% offline:** everything is stored on your phone. No internet permission at all.
 
 ---

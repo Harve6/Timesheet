@@ -223,6 +223,19 @@ class TimesheetViewModel(
 
     /** Every saved day as CSV, for the export in Settings. Waits for pending saves first. */
     suspend fun exportCsv(): String = withContext(writer) { buildCsv(dao.getAllEntriesOnce()) }
+
+    /**
+     * Adds the days in an exported CSV. Days that already have something saved are left alone.
+     * Returns null when the file isn't a TradeHours export.
+     */
+    suspend fun importCsv(text: String): ImportResult? = withContext(writer) {
+        val parsed = parseCsv(text) ?: return@withContext null
+        val toAdd = entriesForEmptyDays(parsed.entries, dao.getAllEntriesOnce())
+        dao.insertEntries(toAdd)
+        val daysInFile = parsed.entries.map { it.date }.distinct().size
+        val added = toAdd.map { it.date }.distinct().size
+        ImportResult(daysAdded = added, daysKept = daysInFile - added, badRows = parsed.badRows)
+    }
 }
 
 /** Number of distinct days in [this] with hours on them. */

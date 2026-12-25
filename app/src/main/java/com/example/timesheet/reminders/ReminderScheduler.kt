@@ -7,8 +7,8 @@ import android.content.Intent
 import java.util.Calendar
 
 object ReminderScheduler {
-    const val ACTION_DAILY = "com.harve6.timesheet.REMINDER_DAILY"
-    const val ACTION_WEEKLY = "com.harve6.timesheet.REMINDER_WEEKLY"
+    const val ACTION_DAILY = "com.slingblade.tradehours.REMINDER_DAILY"
+    const val ACTION_WEEKLY = "com.slingblade.tradehours.REMINDER_WEEKLY"
 
     /** Next time at [hour]:[minute] after [now], on a weekday if [weekdaysOnly]. */
     fun nextDailyTrigger(now: Long, hour: Int, minute: Int, weekdaysOnly: Boolean): Long {

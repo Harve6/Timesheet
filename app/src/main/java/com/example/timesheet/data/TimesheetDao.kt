@@ -14,6 +14,10 @@ interface TimesheetDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertEntry(entry: SiteTimeEntry): Long
 
+    /** All or nothing: if one fails, none are saved. */
+    @Insert
+    suspend fun insertEntries(entries: List<SiteTimeEntry>)
+
     @Update
     suspend fun updateEntry(entry: SiteTimeEntry)
 

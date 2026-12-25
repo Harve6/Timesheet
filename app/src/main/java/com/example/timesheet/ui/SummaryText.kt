@@ -92,7 +92,7 @@ fun buildCsv(entries: List<SiteTimeEntry>): String {
 
 private fun csvField(value: String): String {
     val v = value.trim()
-    return if (v.any { it == ',' || it == '"' || it == '\n' }) "\"" + v.replace("\"", "\"\"") + "\"" else v
+    return if (v.any { it == ',' || it == '"' || it == '\n' || it == '\r' }) "\"" + v.replace("\"", "\"\"") + "\"" else v
 }
 
 /**
