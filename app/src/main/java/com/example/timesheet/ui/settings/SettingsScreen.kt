@@ -1,6 +1,8 @@
 package com.example.timesheet.ui.settings
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.text.format.DateFormat
@@ -59,6 +61,8 @@ private fun readTextUpTo(input: InputStream, limit: Int): String? {
         out.write(buffer, 0, n)
     }
 }
+
+private const val PRIVACY_POLICY_URL = "https://harve6.github.io/Timesheet/privacy.html"
 
 private fun importMessage(result: ImportResult?): String {
     if (result == null) return "That's not a TradeHours export file. Nothing was changed."
@@ -379,9 +383,24 @@ fun SettingsScreen(viewModel: TimesheetViewModel, modifier: Modifier = Modifier)
                         append("  ·  Everything stays on this phone.")
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 8.dp)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+
+                // Google Play requires the policy to be reachable from inside the app. It opens in the
+                // phone's browser, so the app itself still needs no internet permission.
+                TextButton(
+                    onClick = {
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))
+                        } catch (_: ActivityNotFoundException) {
+                            Toast.makeText(context, PRIVACY_POLICY_URL, Toast.LENGTH_LONG).show()
+                        }
+                    },
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .padding(bottom = 8.dp)
+                ) { Text("Privacy policy") }
             }
         }
     }
