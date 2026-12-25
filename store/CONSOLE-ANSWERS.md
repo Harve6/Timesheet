@@ -7,7 +7,7 @@ Everything here is true for the app as built. Change a line only if the app chan
 - App name: **TradeHours**
 - Default language: English (United States)
 - App or game: **App**
-- Free or paid: **Paid** (cannot be changed to free-then-paid later; see RELEASE.md)
+- Free or paid: **Free** (can never be changed to paid later)
 - Declarations: accept the Developer Program Policies and US export laws boxes
 
 ## Store listing (Grow > Store presence > Main store listing)
@@ -41,8 +41,8 @@ Everything here is true for the app as built. Change a line only if the app chan
 - No internet, no location, no contacts, no camera, no exact-alarm permission.
 
 ## Pricing and distribution
-- Price: **$0.99**. Google converts to local currencies.
-- Countries: pick the ones you want (start with all available, or just the US and Canada).
+- Price: **Free**.
+- Countries: **Canada and United States only**. Adding EEA or UK countries later means revisiting the trader declaration.
 - Contains ads: No.
 
 ## Release
